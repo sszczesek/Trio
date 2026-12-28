@@ -24,7 +24,6 @@ extension AlgorithmAdvancedSettings {
         @Published var noisyCGMTargetMultiplier: Decimal = 1.3
         // preference
         @Published var insulinActionCurve: Decimal = 10
-        @Published var smbDeliveryRatio: Decimal = 0.5
         @Published var smbInterval: Decimal = 3
 
         var pumpSettings: PumpSettings {
@@ -47,9 +46,6 @@ extension AlgorithmAdvancedSettings {
             subscribePreferencesSetting(\.remainingCarbsCap, on: $remainingCarbsCap) { remainingCarbsCap = $0 }
             subscribePreferencesSetting(\.noisyCGMTargetMultiplier, on: $noisyCGMTargetMultiplier) {
                 noisyCGMTargetMultiplier = $0 }
-            subscribePreferencesSetting(\.smbDeliveryRatio, on: $smbDeliveryRatio) { smbDeliveryRatio = $0 }
-            subscribePreferencesSetting(\.smbInterval, on: $smbInterval) { smbInterval = $0 }
-            subscribePreferencesSetting(\.smbDeliveryRatio, on: $smbDeliveryRatio) { smbDeliveryRatio = $0 }
             subscribePreferencesSetting(\.smbInterval, on: $smbInterval) { smbInterval = $0 }
             insulinActionCurve = pumpSettings.insulinActionCurve
         }
@@ -70,16 +66,13 @@ extension AlgorithmAdvancedSettings {
                     .sink { _ in
                         let settings = self.provider.settings()
                         self.insulinActionCurve = settings.insulinActionCurve
+                        info(.settings, "Duration of insulin action set to \(settings.insulinActionCurve) h")
 
                         Task.detached(priority: .low) {
                             do {
-                                debug(.nightscout, "Attempting to upload DIA to Nightscout")
                                 try await self.nightscout.uploadProfiles()
                             } catch {
-                                debug(
-                                    .default,
-                                    "\(DebuggingIdentifiers.failed) failed to upload DIA to Nightscout: \(error)"
-                                )
+                                warning(.nightscout, "Uploading profile after insulin action change failed", error: error)
                             }
                         }
 
